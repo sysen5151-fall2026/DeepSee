@@ -8,6 +8,7 @@ import PatientVitalsForm from '@/components/ui/PatientVitalsForm';
 import { XRayImage, PatientVitals } from '@/types';
 import { analyzeXray } from '@/utils/predictionService';
 import { newCaseId } from '@/utils/caseHistory';
+import { isAuthError } from '@/utils/errorHandling';
 import {
   ArrowLeft,
   ArrowRight,
@@ -77,7 +78,12 @@ export default function AnalyzePage() {
       router.push('/result');
     } catch (err) {
       console.error('Analysis error:', err);
-      setError('No analysis result is available. Continue the established review without DeepSee assistance.');
+      // A rejected sign in (401) is not an analysis failure: say so, and keep the IO.12 notice for F.3.3 Unavailable.
+      setError(
+        isAuthError(err)
+          ? 'Your sign in has expired or is not valid. Sign in again, then rerun the analysis.'
+          : 'No analysis result is available. Continue the established review without DeepSee assistance.'
+      );
       setIsAnalyzing(false);
     }
   };
