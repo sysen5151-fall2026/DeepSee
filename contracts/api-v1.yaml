@@ -6,7 +6,8 @@ info:
     Lab Manual Chapter 7 interface contract.
 
     Public operation: POST /api/upload-scan, which performs F.3 Perform Clinical
-    Analysis end to end.
+    Analysis end to end. The four /auth/ operations the workspace calls for
+    F.0.1 were added during integration (they were implemented but not specified).
 
     Internal operations (paths under /internal/f3/) describe the four F.3
     internal flows from the second-level IDEF0 (IO.17, IO.18, IO.8, IO.9) as
@@ -20,6 +21,7 @@ servers:
     description: Local hospital deployment (SR11)
 
 tags:
+  - name: F.0.1 Authenticate Users
   - name: F.3 Perform Clinical Analysis
   - name: F.3 internal flows
 
@@ -56,6 +58,95 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UnavailableResponse" }
+
+  /auth/signup/:
+    post:
+      tags: [F.0.1 Authenticate Users]
+      operationId: signUp
+      summary: Create a clinician account (F.0.1, SR12)
+      x-function-id: F.0.1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                email: { type: string }
+                password: { type: string, description: Checked by the service password rules (length, common, numeric, similarity) }
+      responses:
+        "201":
+          description: Account created. The password is never returned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+        "400":
+          description: Field errors, keyed by field name, each a list of messages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldErrors" }
+
+  /auth/login/:
+    post:
+      tags: [F.0.1 Authenticate Users]
+      operationId: logIn
+      summary: Exchange a username and password for a bearer token (F.0.1, SR12)
+      x-function-id: F.0.1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Signed in. The access token lasts 12 hours. No refresh endpoint is routed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, refresh_token]
+                properties:
+                  message: { type: string }
+                  access_token: { type: string }
+                  refresh_token: { type: string }
+        "401":
+          description: Invalid credentials.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /auth/profile/:
+    get:
+      tags: [F.0.1 Authenticate Users]
+      operationId: getProfile
+      summary: The signed in user's profile
+      x-function-id: F.0.1
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Profile of the token's user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+        "401":
+          description: Not authenticated.
+
+  /auth/logout/:
+    post:
+      tags: [F.0.1 Authenticate Users]
+      operationId: logOut
+      summary: Acknowledge sign out. The client discards its token; the service keeps no session.
+      x-function-id: F.0.1
+      responses:
+        "200":
+          description: Acknowledged.
 
   /internal/f3/analyze-image:
     post:
@@ -256,7 +347,15 @@ components:
       required: [label, confidence]
       properties:
         label: { type: string, enum: [Pneumonia, Covid-19, Normal] }
-        confidence: { type: number, minimum: 0, maximum: 0.95 }
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: >
+            Pneumonia and Covid-19 scores are capped at C.3 scoreCap (0.95). Normal is
+            1 minus the larger disease score, so it can reach 1.0.
+            Corrected during integration: the first version of this contract put the
+            0.95 maximum on every label, and the service returned Normal above it.
 
     ClinicalAnalysisResult:
       x-icom: IO.8
@@ -337,3 +436,22 @@ components:
       type: object
       properties:
         error: { type: string }
+
+    UserProfile:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        bio: { type: [string, "null"] }
+        birth_date: { type: [string, "null"] }
+        profile_picture: { type: [string, "null"] }
+
+    FieldErrors:
+      type: object
+      additionalProperties:
+        type: array
+        items: { type: string }
