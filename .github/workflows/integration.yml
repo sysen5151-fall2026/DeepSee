@@ -39,7 +39,8 @@ jobs:
             echo "runner: $RUNNER_OS $RUNNER_ARCH, $(lsb_release -ds)"
             echo "python: $(python --version 2>&1)"
             echo "node: $(node --version), npm $(npm --version)"
-            echo "commit: $GITHUB_SHA"
+            echo "commit built: $GITHUB_SHA"
+            echo "branch head: ${{ github.event.pull_request.head.sha || github.sha }}"
             echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } | tee "$EVIDENCE/machine.txt"
 
