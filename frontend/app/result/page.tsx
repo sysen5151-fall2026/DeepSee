@@ -324,7 +324,7 @@ export default function ResultPage() {
                   )}
                 </div>
                 {!indeterminate && (
-                  <div className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-[#7f9297]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> The overlay is an interpretability aid generated from model output. It is not a localisation or diagnostic result.</div>
+                  <div className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-[#7f9297]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> The overlay is drawn in this browser from image brightness. It does not come from the model and is not a localisation or diagnostic result.</div>
                 )}
               </div>
             </section>
@@ -334,6 +334,9 @@ export default function ResultPage() {
               <div className="divide-y divide-[#e5eeeb]">
                 <EvidenceRow icon={ScanLine} title="Imaging model output" body={indeterminate ? (result.explanation?.image_finding || INDETERMINATE_SUMMARY) : describeImageModel(result, topPrediction)} tag="Model" />
                 <EvidenceRow icon={Stethoscope} title="Patient context" body={patientVitals ? summarizeVitals(patientVitals) : 'Patient vitals were included in the submitted case context.'} tag="Clinical input" />
+                {result.explanation && typeof result.explanation === 'object' && (
+                  <EvidenceRow icon={BookOpenCheck} title="Explanation from the analysis service" body={describeServiceExplanation(result.explanation)} tag="IO.9" />
+                )}
                 <EvidenceRow icon={Sparkles} title="Rule-based refinement" body="Vitals and symptoms update prior probabilities for pneumonia and COVID-19 through explicit Bayesian likelihoods (fever, cough, headache, loss of smell, heart rate, blood pressure, age, sex)." tag="Knowledge base" />
                 <EvidenceRow icon={FileText} title="Biomedical references" body="The product architecture includes an ontology-linked evidence retrieval layer. This prototype does not yet return source citations in its result payload." tag="Not connected" muted />
               </div>
@@ -464,6 +467,16 @@ function describeImageModel(result: Record<string, any>, topPrediction: Predicti
     return `The chest X-ray classifier returned "${imageModel.label}" at ${confidence}% confidence. Combined with patient context, ${topPrediction.label} ranks highest at ${Math.round(topPrediction.confidence * 100)}%.`;
   }
   return `The image model ranked ${topPrediction.label} highest at ${Math.round(topPrediction.confidence * 100)}% confidence.`;
+}
+
+/** IO.9 Clinical Explanation as returned by F.3.4: image finding, the observations that moved the scores, and the caveat. */
+function describeServiceExplanation(explanation: Record<string, any>) {
+  const factors: string[] = Array.isArray(explanation.contributing_factors) ? explanation.contributing_factors.map((item: unknown) => String(item)) : [];
+  return [
+    explanation.image_finding ? String(explanation.image_finding) : '',
+    factors.length ? `Observations that raised the scores: ${factors.join('; ')}.` : 'No patient observation raised the scores.',
+    explanation.caveat ? String(explanation.caveat) : '',
+  ].filter(Boolean).join(' ');
 }
 
 function SummaryMetric({ label, value, detail }: { label: string; value: string; detail: string }) {

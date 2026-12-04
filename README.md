@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/sysen5151-fall2026/DeepSee/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sysen5151-fall2026/DeepSee/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/sysen5151-fall2026/DeepSee/actions/workflows/integration.yml"><img alt="Integrated build" src="https://github.com/sysen5151-fall2026/DeepSee/actions/workflows/integration.yml/badge.svg"></a>
   <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15.3-0d766e">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-0d766e">
   <img alt="Django 5.2" src="https://img.shields.io/badge/Django-5.2-0d766e">
@@ -17,6 +18,7 @@
 
 <p align="center">
   <a href="#quick-start-demo-mode-no-backend">Quick start</a> ·
+  <a href="#connected-mode-local-inference-service">Reproducible build</a> ·
   <a href="#the-clinician-workflow">Workflow</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#model">Model</a> ·
@@ -95,7 +97,7 @@ npm run dev
 
 Open http://localhost:3000, sign in with any username and password, and run a review. Demo mode runs a mock model in the browser and makes no network calls. Sample chest X-rays are in `frontend/assets/x-ray-images/`.
 
-To run against the real CNN, see [Connected mode](#connected-mode-local-inference-service).
+Demo mode is a stub for looking at the screens. The integrated build with the real CNN, and the steps to reproduce it on a clean machine, are under [Connected mode](#connected-mode-local-inference-service).
 
 ## The clinician workflow
 
@@ -156,37 +158,158 @@ The result screen follows clinical hierarchy: a plain-language summary, the rank
 
 ## Connected mode (local inference service)
 
-Requires Python 3.10 to 3.12.
+This is the integrated build: the clinician workspace, the REST API, the Chest X-ray CNN and
+the knowledge layer running together on one machine. It is the build the demonstration uses.
+Nothing here needs an API key, an account with an outside service, or a network connection
+after the dependencies are installed.
+
+### What you need
+
+| | Version | Check |
+| --- | --- | --- |
+| Git | any recent | `git --version` |
+| Python | 3.10, 3.11 or 3.12 (TensorFlow 2.19 does not install on 3.13) | `python --version` |
+| Node.js | 20 | `node --version` |
+| Disk | roughly 3 GB for the Python and Node packages | |
+
+### Pinned versions
+
+Every dependency is pinned. Python packages are pinned by exact version in
+`backend/core/requirements.txt`. Node packages are pinned by `frontend/package-lock.json`,
+which `npm ci` installs exactly; use `npm ci`, not `npm install`, so the lock file is obeyed.
+
+| Part | Package | Version |
+| --- | --- | --- |
+| Analysis service | Django | 5.2 |
+| | djangorestframework | 3.16.0 |
+| | djangorestframework-simplejwt | 5.5.0 |
+| | django-cors-headers | 4.7.0 |
+| | tensorflow | 2.19.0 |
+| | numpy | 1.26.4 |
+| | Pillow | 11.2.1 |
+| Clinician workspace | next | 15.3.1 |
+| | react, react-dom | 19.1.0 |
+| | typescript | 5.8.3 |
+| | tailwindcss | 3.4.17 |
+| Test browser | playwright | 1.63.0 |
+
+### Build and run on a machine that has never seen the project
+
+Terminal 1, the analysis service:
 
 ```bash
-cd backend
+git clone https://github.com/sysen5151-fall2026/DeepSee.git
+cd DeepSee/backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r core/requirements.txt
-cd core && python manage.py migrate && python manage.py runserver 127.0.0.1:8000
+python -m pip install -r core/requirements.txt
+cd core
+python manage.py migrate --noinput
+python manage.py runserver 127.0.0.1:8000 --noreload
 ```
 
-Then, in `frontend/.env.local`:
+Terminal 2, the clinician workspace:
 
+```bash
+cd DeepSee/frontend
+npm ci
+NEXT_PUBLIC_DEPLOYMENT_PROFILE=workstation-local NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build
+npm run start -- --port 3000
 ```
-NEXT_PUBLIC_DEPLOYMENT_PROFILE=workstation-local
-NEXT_PUBLIC_API_URL=http://localhost:8000
+
+On Windows PowerShell set the two variables first with `$env:NEXT_PUBLIC_DEPLOYMENT_PROFILE="workstation-local"`
+and `$env:NEXT_PUBLIC_API_URL="http://localhost:8000"`, then run `npm run build`. The two values are
+read at build time, so rebuild after changing them. Leave both unset for the browser only demo.
+
+Open **http://localhost:3000** (not `127.0.0.1:3000`: the service accepts requests from the
+`localhost` origin only). The header must read **Local processing**. If it reads
+**Demo mode · mock model**, the two variables were not set when the workspace was built.
+
+### Data: how it is initialized, and the sample
+
+* **Data store.** `python manage.py migrate` creates an empty SQLite database at
+  `backend/core/db.sqlite3`. There is no seed file and none is needed: the only stored data is
+  clinician accounts. Create one account on the **Register** page.
+* **Sample films.** Four chest X-ray films are in `frontend/assets/x-ray-images/`. They are
+  research images, not patient records from a care setting; the file names follow the public
+  NIH ChestX-ray14 set, whose README is in `docs/`.
+* **Patient context.** Typed into the workspace. Two contexts used by the checks and the
+  demonstration are written out in [docs/demo-script.md](docs/demo-script.md).
+* **Saved reviews.** Kept in the browser on the workstation (see the stub table below). Clear
+  them from the **Support** page.
+
+No film in the sample set is read as positive by the image model (see the run record). A
+positive image result cannot be demonstrated from repository data alone.
+
+### Model
+
+`backend/core/imaging_service/model/pneumonia_model.keras` (10 MB), version label
+`cnn-pneumonia-v1`. It is in the repository, so nothing is downloaded. The service loads it
+once when it starts; the first analysis after a start takes a little longer than the rest.
+The knowledge layer is `backend/core/imaging_service/knowledge_base.py`. No language model
+and no hosted model is called.
+
+### Check the build
+
+With both terminals running, from `frontend/`:
+
+```bash
+npx playwright install chromium     # once
+node e2e/integrated-uc1.cjs
 ```
 
-Run the workspace and inference service on the same workstation. The profile accepts
-only a loopback API origin and rejects HTTP redirects. Leave both variables unset
-for the separate browser-only demo. Rebuild the frontend after changing these values.
+This runs the primary use case UC.1 in a real browser against the real service and checks the
+REST API and front end interfaces. It prints one line per check, writes
+`integration-evidence/interface-verification.md` with the expected and observed value of every
+check, and saves screenshots beside it. It creates two disposable accounts in the local
+database. Then stop the service (Ctrl+C in terminal 1) and run the absence check:
 
-Register a clinician account from the workspace and start a review. Details: [backend/README.md](backend/README.md).
+```bash
+PHASE=backend-down node e2e/integrated-uc1.cjs
+```
 
-On a disposable local test database, run these checks from `frontend/`:
+The Chapter 11 checks of the workstation profile still apply. The profile accepts only a
+loopback API origin and rejects HTTP redirects. On a disposable local test database, from
+`frontend/`:
 
 ```bash
 node --test tests/deployment-config.test.cjs
 node e2e/workstation-api.cjs
 ```
 
-The second check creates a synthetic account and sends repository fixture images to
-the running loopback service. It measures API round trips, not browser display time.
+The second check creates a synthetic account and sends repository fixture images to the
+running loopback service. It measures API round trips, not browser display time.
+
+### Clean machine run
+
+The workflow [`.github/workflows/integration.yml`](.github/workflows/integration.yml) performs
+exactly the steps above on a new GitHub hosted machine for every pull request and every push to
+`main`, and publishes the record in the job summary and as the `integration-evidence`
+artifact. The run that verified this build is recorded in
+[docs/interface-verification.md](docs/interface-verification.md).
+
+### What is real and what is a stub in this build
+
+The primary use case UC.1 runs end to end on real parts. Secondary use cases that are stubbed
+or not built are listed here and marked in the Innoslate model.
+
+| Use case or capability | Model element | In this build | Status |
+| --- | --- | --- | --- |
+| UC.1 Clinician Reviews a Chest X-ray Case | F.1 to F.6 | Workspace, REST API, CNN and knowledge layer, on real parts. Three parts inside it are stubs, listed in the next three rows. | **Real** |
+| Decision record and review record (UC.1.17, UC.1.18) | F.5, F.6 | Kept in browser storage on the workstation (`deepsee.cases.v1`). Not sent to the service, no authorization check, lost if the browser data is cleared. | **Stub** |
+| Overlay on the film | F.4 | A brightness map drawn in the browser. It does not come from the model. The screen says so. | **Stub** |
+| Biomedical references in the explanation | F.3.4, knowledge source | Shown as "Not connected". No citation is returned. | **Not built** |
+| UC.5 Authenticate User | F.0.1 | Real accounts and tokens from the service. No roles, and no token renewal route: the clinician signs in again after 12 hours. | **Real, partial** |
+| UC.6 Handle Analysis Unavailable | F.3.3, IO.12 | Real. The service returns the notice and the workspace shows it with no result. | **Real** |
+| UC.2 Reopen or Export a Saved Review | F.6 | Works from browser storage only; the PDF is made in the browser. No server record. | **Stub** |
+| UC.3 Administer Local Deployment and Access | F.0 | No product route. The Django admin page covers part of it. | **Not built** |
+| UC.4 Update and Revalidate Model and Knowledge Rules | F.0 | No update, rollback or revalidation procedure. | **Not built** |
+| Case intake from the clinical data source | X.C.1.3 | The clinician picks an image file and types the context. No PACS or EHR connection. | **Stub** |
+| Audit records and reviewer access (SR18) | X.C.1.6 | None. | **Not built** |
+| Operational performance report (SR10) | X.C.1.7 | None. | **Not built** |
+| Demo mode | none | A mock model in the browser, used only when the workspace is built without the two variables above. It is not part of the integrated build, and connected mode never falls back to it. | **Stub, separate** |
+
+Endpoint details: [backend/README.md](backend/README.md). Interface contract:
+[contracts/api-v1.yaml](contracts/api-v1.yaml).
 
 ## Architecture
 
@@ -239,13 +362,15 @@ docs/
     requirements-f3.md Requirement flow down for F.3
     route-table.md     Product entry points mapped to use case steps
     demo-script.md     Five minute demonstration script for the primary use case
+    interface-verification.md  REST API and front end interface checks, clean machine run record, integration defects
     context.md         External-system boundary inventory (September context, see divergence)
     ch10/              Modeling and simulation data: Innoslate results, replica script, measured timings
     environment.md     Toolchain record
     prompt-log.md      AI-assisted work provenance
     adr/0001-initial-toolchain.md
     brand/, screenshots/, UI_DESIGN_NOTES.md, original project report, dataset README
-.github/workflows/     ci.yml (frontend typecheck and build, backend syntax check), tests.yml (requirement tests)
+.github/workflows/     ci.yml (frontend typecheck and build, backend syntax check), tests.yml (requirement tests),
+                       integration.yml (clean machine build, UC.1 end to end, interface checks)
 ```
 
 The four boundary directories are named for elements in the Innoslate model
@@ -268,8 +393,11 @@ Model confidence is a property of the classifier, not the probability that a pat
 | End-to-end smoke test (demo flow) | `cd frontend && npm run start` then `npm run e2e` | 21 checks pass |
 | Backend syntax | `python -m compileall backend/core` | Passes |
 | Requirement tests (F.3) | `python -m pytest tests -v` | 25 tests pass |
+| Integrated build: UC.1 end to end, REST API and front end interfaces | `cd frontend && node e2e/integrated-uc1.cjs` with the service and the workspace running | 37 required checks pass, 5 findings recorded ([record](docs/interface-verification.md)) |
 
 The smoke test drives a real browser (installed Edge by default; see `frontend/e2e/smoke.js`) through sign-in, upload, patient context, analysis, decision capture, local history, reopening a case, and sign-out. CI runs the type check, build, backend syntax check, and requirement tests on every push.
+
+The smoke test runs in demo mode against the mock model. The integrated build check runs the same use case against the real service and CNN, on a new machine for every pull request (`.github/workflows/integration.yml`).
 
 ## Model and product divergence
 
