@@ -241,8 +241,12 @@ async function apiChecks() {
   record.timings.apiFirstRequestMs = Math.round(ms[0] || 0);
   record.timings.apiWarmRequestsMs = ms.slice(1).map((x) => Math.round(x));
 
-  await check('U8', 'IF.ANALYSIS', 'Timing: every request above finished inside the 60 s limit of C.3 (SR2), the first one including the model load', 'required', async () => {
+  await check('U8', 'IF.ANALYSIS', 'Timing: every request above finished inside the 60 s limit of C.3 (SR2). The model is loaded when the service starts, so the first request is the first inference', 'required', async () => {
     return { pass: ms.length === samples.length && ms.every((x) => x < 60000), observed: `first ${Math.round(ms[0])} ms, then ${ms.slice(1).map((x) => Math.round(x)).join(', ')} ms` };
+  });
+  await check('S1', 'IF.ANALYSIS', 'Sample data: the repository films include one the image model reads as positive, so a positive case can be demonstrated', 'finding', async () => {
+    const positive = record.samples.filter((x) => x.imageModel && x.imageModel.label !== 'Normal').map((x) => x.sample);
+    return { pass: positive.length > 0, observed: positive.length ? `read as positive: ${positive.join(', ')}` : `none of the ${samples.length} films in frontend/assets/x-ray-images is read as positive, so a positive image result cannot be shown from repository data` };
   });
   await check('U9', 'IF.ANALYSIS', 'The same film and context give the same result twice', 'required', async () => {
     const one = await json(await upload(token, CALM, first)); const two = await json(await upload(token, CALM, first));
