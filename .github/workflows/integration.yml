@@ -1,0 +1,129 @@
+name: Integrated build (clean machine)
+
+# Lab 13, Part 4. Builds DeepSee from the repository on a machine that has never seen
+# the project, with the pinned versions, and runs the primary use case UC.1 end to end:
+# real Keras CNN and knowledge layer behind the REST API, and the built front end in a browser.
+# The record is printed in the job summary and attached as the integration-evidence artifact.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-uc1:
+    name: UC.1 end to end (real CNN, REST API, front end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EVIDENCE: ${{ github.workspace }}/integration-evidence
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Record the machine
+        run: |
+          mkdir -p "$EVIDENCE"
+          {
+            echo "runner: $RUNNER_OS $RUNNER_ARCH, $(lsb_release -ds)"
+            echo "python: $(python --version 2>&1)"
+            echo "node: $(node --version), npm $(npm --version)"
+            echo "commit: $GITHUB_SHA"
+            echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } | tee "$EVIDENCE/machine.txt"
+
+      - name: Install the pinned service dependencies
+        run: python -m pip install -r backend/core/requirements.txt
+
+      - name: Record the installed versions
+        run: python -m pip freeze | tee "$EVIDENCE/pip-freeze.txt" | grep -i -E "^(django|djangorestframework|tensorflow|keras|numpy|pillow)=="
+
+      - name: Initialize the data store (empty SQLite database)
+        working-directory: backend/core
+        run: python manage.py migrate --noinput
+
+      - name: Start the analysis service
+        working-directory: backend/core
+        run: |
+          nohup python manage.py runserver 127.0.0.1:8000 --noreload > "$EVIDENCE/service.log" 2>&1 &
+          echo $! > "$GITHUB_WORKSPACE/service.pid"
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/auth/login/ -H 'Content-Type: application/json' -d '{}' || true)
+            if [ "$code" = "401" ] || [ "$code" = "400" ]; then echo "analysis service is up (HTTP $code to an empty sign in)"; exit 0; fi
+            sleep 2
+          done
+          echo "analysis service did not start"; cat "$EVIDENCE/service.log"; exit 1
+
+      - name: Install the pinned front end dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build the front end in connected mode (workstation-local profile, ADR 0002)
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          NEXT_PUBLIC_DEPLOYMENT_PROFILE: workstation-local
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: npm run build
+
+      - name: Start the front end
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          nohup npm run start -- --port 3000 > "$EVIDENCE/frontend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/login > /dev/null; then echo "front end is up"; exit 0; fi
+            sleep 2
+          done
+          echo "front end did not start"; cat "$EVIDENCE/frontend.log"; exit 1
+
+      - name: Install the test browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: UC.1 end to end and interface checks
+        working-directory: frontend
+        env:
+          OUT_DIR: ${{ github.workspace }}/integration-evidence
+        run: node e2e/integrated-uc1.cjs
+
+      - name: Stop the analysis service
+        if: always()
+        run: |
+          kill "$(cat "$GITHUB_WORKSPACE/service.pid")" || true
+          sleep 3
+
+      - name: Absence check with the analysis service stopped
+        if: always()
+        working-directory: frontend
+        env:
+          OUT_DIR: ${{ github.workspace }}/integration-evidence
+          PHASE: backend-down
+        run: node e2e/integrated-uc1.cjs
+
+      - name: Publish the record
+        if: always()
+        run: |
+          {
+            echo '```'; cat "$EVIDENCE/machine.txt" || true; echo '```'; echo
+            cat "$EVIDENCE/interface-verification.md" || echo "No record was written."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-evidence
+          path: integration-evidence/
+          if-no-files-found: warn
