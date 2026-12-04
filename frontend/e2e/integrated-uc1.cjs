@@ -245,7 +245,9 @@ async function apiChecks() {
     return { pass: ms.length === samples.length && ms.every((x) => x < 60000), observed: `first ${Math.round(ms[0])} ms, then ${ms.slice(1).map((x) => Math.round(x)).join(', ')} ms` };
   });
   await check('S1', 'IF.ANALYSIS', 'Sample data: the repository films include one the image model reads as positive, so a positive case can be demonstrated', 'finding', async () => {
-    const positive = record.samples.filter((x) => x.imageModel && x.imageModel.label !== 'Normal').map((x) => x.sample);
+    const read = record.samples.filter((x) => x.imageModel);
+    if (!read.length) return { pass: false, observed: 'no sample film returned a result, so this could not be judged' };
+    const positive = read.filter((x) => x.imageModel.label !== 'Normal').map((x) => x.sample);
     return { pass: positive.length > 0, observed: positive.length ? `read as positive: ${positive.join(', ')}` : `none of the ${samples.length} films in frontend/assets/x-ray-images is read as positive, so a positive image result cannot be shown from repository data` };
   });
   await check('U9', 'IF.ANALYSIS', 'The same film and context give the same result twice', 'required', async () => {
@@ -274,6 +276,10 @@ async function apiChecks() {
   await check('U13', 'IF.ANALYSIS', 'Missing vitals: the service fills its defaults (37.0 C, 75 bpm, 120/80) and still returns a result', 'finding', async () => {
     const r = await upload(token, { birthdate: CALM.birthdate }, first); const b = await json(r);
     return { pass: r.status === 201, observed: `HTTP ${r.status}; ${brief(b)}. The service does not report that it used defaults.` };
+  });
+  await check('U14', 'IF.ANALYSIS', 'Units: a temperature typed in Fahrenheit (98.6, a normal reading) is refused or flagged', 'finding', async () => {
+    const r = await upload(token, { ...CALM, temperature: '98.6' }, first); const b = await json(r);
+    return { pass: r.status === 400, observed: `HTTP ${r.status}; ${brief(b)}. Neither side checks the range, so the value is read as 98.6 degrees Celsius.` };
   });
 
   const preflight = async (origin) => {
