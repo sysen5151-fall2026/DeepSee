@@ -269,12 +269,12 @@ components:
       required: [image, birthdate]
       properties:
         image: { type: string, format: binary }
-        birthdate: { type: string, examples: ["1962-04-18"] }
+        birthdate: { type: string, description: "Date as YYYY-MM-DD (MM/DD/YYYY is also accepted)", examples: ["1962-04-18"] }
         gender: { type: string, default: female }
-        temperature: { type: number, default: 37.0 }
-        heartRate: { type: integer, default: 75 }
-        systolicBP: { type: integer, default: 120 }
-        diastolicBP: { type: integer, default: 80 }
+        temperature: { type: number, default: 37.0, description: "Body temperature in degrees Celsius. Units added during integration; no range is enforced." }
+        heartRate: { type: integer, default: 75, description: Beats per minute }
+        systolicBP: { type: integer, default: 120, description: mmHg }
+        diastolicBP: { type: integer, default: 80, description: mmHg }
         hasCough: { type: boolean, default: false }
         hasHeadaches: { type: boolean, default: false }
         canSmellTaste: { type: boolean, default: true }
