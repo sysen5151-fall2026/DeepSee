@@ -26,20 +26,16 @@ service, and runs the absence check (X1). Steps to repeat it by hand are in the 
 
 ## Result of the verifying run
 
-Run 2 of the "Integrated build (clean machine)" workflow on pull request #18 (GitHub Actions run 47238401534, 4 December 2026), which built branch head aa50783 merged into main. **37 of 37 required checks passed; 4 findings recorded.**
+Run 3 of the "Integrated build (clean machine)" workflow on pull request #18 (GitHub Actions run 47242163041, 4 December 2026), which built branch head 12c28cc merged into main. **37 of 37 required checks passed; 5 findings recorded.**
 
 ```
 runner: Linux X64, Ubuntu 26.04.1 LTS
 python: Python 3.12.16
 node: v20.20.2, npm 10.8.2
-commit built: c16bc931ecbbbf04dc0f12557b8200423ee6e0b0
-branch head: aa507838c7f9c83c7acb38596bfecf5861b27cc1
-started: 2026-12-04T00:45:26Z
+commit built: 19af32aacdeaf9397eddd886a75bbd12ba5485c2
+branch head: 12c28cc773ff53fbb35653f22cb8f0fc33ff6480
+started: 2026-12-04T01:17:45Z
 ```
-
-Check U14 (a temperature typed in Fahrenheit) was added to the script after this run. Against
-the real F.3 code on a local stand in for the service, 98.6 was accepted with HTTP 201 and
-analysed as degrees Celsius. It is a finding and appears in the next clean machine run.
 
 | ID | Interface | Expected | Result | Observed |
 | --- | --- | --- | --- | --- |
@@ -57,23 +53,24 @@ analysed as degrees Celsius. It is a finding and appears in the next clean machi
 | U4 | IF.ANALYSIS | A birthdate that is not a date is refused: 400 | Pass | HTTP 400 {"error":"Invalid birthdate format. Use YYYY-MM-DD or MM/DD/YYYY"} |
 | U5 | IF.ANALYSIS | A vital sign that is not a number is refused: 400 | Pass | HTTP 400 {"error":"Invalid parameter value: could not convert string to float: 'warm'"} |
 | U6 | IF.ANALYSIS | GET is not allowed on the analysis endpoint: 405 | Pass | HTTP 405 |
-| U7.1 | IF.ANALYSIS | 00000001_001.png with the calm context returns 201 and a body that matches the contract | Pass | 236 ms; image Normal 0.9982; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
-| U7.2 | IF.ANALYSIS | 00000001_002.png with the calm context returns 201 and a body that matches the contract | Pass | 73 ms; image Normal 0.6637; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
-| U7.3 | IF.ANALYSIS | 00000002_000.png with the calm context returns 201 and a body that matches the contract | Pass | 72 ms; image Normal 0.9916; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
-| U7.4 | IF.ANALYSIS | 00000003_000.png with the calm context returns 201 and a body that matches the contract | Pass | 71 ms; image Normal 0.9646; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
-| U8 | IF.ANALYSIS | Timing: every request above finished inside the 60 s limit of C.3 (SR2). The model is loaded when the service starts, so the first request is the first inference | Pass | first 236 ms, then 73, 72, 71 ms |
+| U7.1 | IF.ANALYSIS | 00000001_001.png with the calm context returns 201 and a body that matches the contract | Pass | 241 ms; image Normal 0.9982; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
+| U7.2 | IF.ANALYSIS | 00000001_002.png with the calm context returns 201 and a body that matches the contract | Pass | 66 ms; image Normal 0.6637; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
+| U7.3 | IF.ANALYSIS | 00000002_000.png with the calm context returns 201 and a body that matches the contract | Pass | 61 ms; image Normal 0.9916; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
+| U7.4 | IF.ANALYSIS | 00000003_000.png with the calm context returns 201 and a body that matches the contract | Pass | 58 ms; image Normal 0.9646; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
+| U8 | IF.ANALYSIS | Timing: every request above finished inside the 60 s limit of C.3 (SR2). The model is loaded when the service starts, so the first request is the first inference | Pass | first 241 ms, then 66, 61, 58 ms |
 | S1 | IF.ANALYSIS | Sample data: the repository films include one the image model reads as positive, so a positive case can be demonstrated | Finding | none of the 4 films in frontend/assets/x-ray-images is read as positive, so a positive image result cannot be shown from repository data |
 | U9 | IF.ANALYSIS | The same film and context give the same result twice | Pass | image Normal 0.9982; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false |
 | U10 | IF.ANALYSIS | The febrile context returns 201 and a body that matches the contract | Pass | image Normal 0.9982; Pneumonia 0.95, Covid-19 0.95, Normal 0.05; severity High; indeterminate true |
 | U11 | IF.ANALYSIS | Absence: a film under 64 px takes the F.3.3 Unavailable branch: 503, IO.12 notice, F.3.1 failed, no predictions | Pass | HTTP 503; reason: Image not accepted under C.3: smallest side 32 px, minimum 64 px.; steps [["F.3.1","failed"],["F.3.3","unavailable"]] |
 | U12 | IF.ANALYSIS | Absence: a file that is not an image is not analysed: 503 and the IO.12 notice, never a result | Pass | HTTP 503; Image not accepted under C.3: smallest side 0 px, minimum 64 px. |
 | U13 | IF.ANALYSIS | Missing vitals: the service fills its defaults (37.0 C, 75 bpm, 120/80) and still returns a result | Finding | HTTP 201; image Normal 0.9982; Normal 1, Pneumonia 0, Covid-19 0; severity Low; indeterminate false. The service does not report that it used defaults. |
+| U14 | IF.ANALYSIS | Units: a temperature typed in Fahrenheit (98.6, a normal reading) is refused or flagged | Finding | HTTP 201; image Normal 0.9982; Normal 0.94, Pneumonia 0.06, Covid-19 0.04; severity Low; indeterminate false. Neither side checks the range, so the value is read as 98.6 degrees Celsius. |
 | C1 | IF.ANALYSIS | CORS: the workspace origin http://localhost:3000 is allowed and an unknown origin is not | Pass | localhost:3000 -> http://localhost:3000; unknown.example -> null |
 | C2 | IF.ANALYSIS | CORS: the same workspace opened as http://127.0.0.1:3000 is not an allowed origin by default | Finding | 127.0.0.1:3000 -> null. Open the workspace as localhost, or add the origin to CORS_ALLOWED_ORIGINS. |
 | W4 | IF.ANALYSIS | UC.1: the workspace sends one authenticated multipart request with the film and every context field | Pass | HTTP 201; requests 1; bearer token true; fields image,birthdate,gender,systolicBP,diastolicBP,temperature,heartRate,hasCough,hasHeadaches,canSmellTaste |
 | W5 | IF.ANALYSIS | The contract field examId is sent by the workspace | Finding | examId is in the contract and read by the service, but the workspace never sends it, so IO.5 reaches F.3 with an empty exam ID |
 | W1 | IF.DISPLAY | The built workspace is in connected mode: the header shows local processing, not demo mode | Pass | "Local processing" visible: true; "Demo mode" visible: false |
-| W6 | IF.DISPLAY | UC.1: the result screen opens and shows the film that was submitted | Pass | displayed film SHA-256 cbfc1b08421b, submitted cbfc1b08421b; acceptance to display 2436 ms |
+| W6 | IF.DISPLAY | UC.1: the result screen opens and shows the film that was submitted | Pass | displayed film SHA-256 cbfc1b08421b, submitted cbfc1b08421b; acceptance to display 2369 ms |
 | W7 | IF.DISPLAY | The screen shows what the API returned (IO.8): the leading finding and its score, or the indeterminate notice with the ranking withheld | Pass | API: Normal 1. Screen shows "Normal" and "100%": true |
 | W8 | IF.DISPLAY | The screen shows the explanation the API returned (IO.9, SR1): the image finding and the caveat | Pass | shown: "Classifier score 0.00 is below the 0.50 threshold, so the image does not on its own support pneumonia." |
 | W9 | IF.DISPLAY | The clinical responsibility notice is on the result screen (SR16) | Pass | notice visible: true |
@@ -89,13 +86,13 @@ analysed as degrees Celsius. It is a finding and appears in the next clean machi
 
 | Film | Context | HTTP | Time (ms) | Image model | Ranked result | Severity | Indeterminate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 00000001_001.png | calm | 201 | 236 | Normal 0.9982 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
-| 00000001_002.png | calm | 201 | 73 | Normal 0.6637 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
-| 00000002_000.png | calm | 201 | 72 | Normal 0.9916 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
-| 00000003_000.png | calm | 201 | 71 | Normal 0.9646 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
+| 00000001_001.png | calm | 201 | 241 | Normal 0.9982 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
+| 00000001_002.png | calm | 201 | 66 | Normal 0.6637 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
+| 00000002_000.png | calm | 201 | 61 | Normal 0.9916 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
+| 00000003_000.png | calm | 201 | 58 | Normal 0.9646 | Normal 1, Pneumonia 0, Covid-19 0 | Low | false |
 | 00000001_001.png | febrile | 201 |  | Normal 0.9982 | Pneumonia 0.95, Covid-19 0.95, Normal 0.05 | High | true |
 
-Timings: first request 236 ms (the model is loaded at service start), then 73, 72, 71 ms; film accepted to result displayed in the browser 2436 ms. Limit (C.3, SR2): 60 s.
+Timings: first request 241 ms (the model is loaded at service start), then 66, 61, 58 ms; film accepted to result displayed in the browser 2369 ms. Limit (C.3, SR2): 60 s.
 
 ## Integration defects at this boundary
 
@@ -125,3 +122,4 @@ Distribution: code 5, interface specification 5, requirements 3.
 | --- | --- | --- | --- | --- |
 | Run 1 (PR opened) | 3244ddf: test, workflow, fixes D5.1 to D5.5 | Ubuntu 26.04.1, Python 3.12.16, Node 20.20.2 | 2 min 58 s | Success: 37 of 37 required checks, 3 findings |
 | Run 2 | aa50783: adds finding S1 (sample data) | Ubuntu 26.04.1, Python 3.12.16, Node 20.20.2 | 2 min 51 s | Success: 37 of 37 required checks, 4 findings |
+| Run 3 | 12c28cc: adds finding U14 (units), README, demo script, interface record | Ubuntu 26.04.1, Python 3.12.16, Node 20.20.2 | 6 min 9 s (includes queue time during a GitHub Actions slowdown) | Success: 37 of 37 required checks, 5 findings |
