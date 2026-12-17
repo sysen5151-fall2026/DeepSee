@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSee | Local demo v2 (synthetic data)</title>
+<link rel="icon" href="assets/deepsee-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/v2.css">
+</head>
+<body class="trace-on">
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3L2 20h20z"/><path d="M12 10v4.5M12 17.5v.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-xray" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 6v12M12 9c-2 0-4 .5-5 2M12 9c2 0 4 .5 5 2M12 12c-2 0-4 .5-5 2M12 12c2 0 4 .5 5 2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5 5 0 0 1 4.5 5.3"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></symbol>
+    <symbol id="i-model" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a href="#work" class="brand" aria-label="DeepSee workspace">
+        <img src="assets/deepsee-mark.svg" alt="" class="brand-mark">
+        <span class="brand-text"><span class="brand-name">DeepSee</span><span class="brand-sub">Local demo</span></span>
+      </a>
+      <nav aria-label="Main navigation" id="main-nav">
+        <a class="nav-link" href="#work" data-nav="work">Workspace</a>
+        <a class="nav-link" href="#peer" data-nav="peer">Peer review</a>
+        <a class="nav-link" href="#records" data-nav="records">Records</a>
+        <a class="nav-link" href="#reports" data-nav="reports">Reports</a>
+        <a class="nav-link" href="#model" data-nav="model">Model</a>
+        <a class="nav-link" href="#asbuilt" data-nav="asbuilt">As built</a>
+        <a class="nav-link" href="#about" data-nav="about">About</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-demo" title="Synthetic cases. The F.3.1 classifier output is prepared with each image."><svg class="ic"><use href="#i-flask"/></svg> Simulated<span class="pill-long"> · synthetic data</span></span>
+      <button type="button" class="btn btn-sm" id="trace-toggle" aria-pressed="true"><svg class="ic"><use href="#i-model"/></svg> Model trace</button>
+      <span class="user-chip" id="user-chip" hidden><svg class="ic"><use href="#i-user"/></svg> <span id="user-name"></span> <span class="tag" id="user-role"></span></span>
+      <button type="button" class="btn btn-sm" id="btn-signout" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- ============ F.0.1 SIGN IN ============ -->
+  <section id="view-signin" class="view" aria-labelledby="signin-title">
+    <div class="container page">
+      <div class="signin-grid">
+        <div class="card signin-card">
+          <p class="kicker"><svg class="ic"><use href="#i-lock"/></svg> Local session</p>
+          <h1 id="signin-title" tabindex="-1">Sign in to the DeepSee workspace</h1>
+          <p class="page-sub">Pick a demo user. Each has the permissions in the access matrix, so you can show who may review, finalize and see reports.</p>
+          <div class="trace-row" data-trace><span class="tchip tchip-f">F.0.1 Authenticate Users and Enforce Access Permissions</span><span class="tchip tchip-sr">SR12</span></div>
+          <div class="user-list" id="user-list"></div>
+          <p class="hint">Demo users have no passwords. A hospital deployment signs in through the hospital's own identity system.</p>
+        </div>
+        <div class="card matrix-card">
+          <h2 class="h3">Access control matrix (C.2)</h2>
+          <table class="tbl" id="access-matrix"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WORKSPACE F.1 TO F.6 ============ -->
+  <section id="view-work" class="view" hidden aria-labelledby="work-title">
+    <div class="container page">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><svg class="ic"><use href="#i-xray"/></svg> F.0 Provide DeepSee Clinical Decision Support</p>
+          <h1 id="work-title" tabindex="-1">Clinical review workspace</h1>
+          <p class="page-sub" id="work-sub">Follow one chest X-ray case from intake to a saved review record.</p>
+        </div>
+        <span class="pill pill-demo pill-lg" role="note"><svg class="ic"><use href="#i-alert"/></svg> Synthetic data only · do not enter real patient information</span>
+      </div>
+
+      <div class="card denied" id="work-denied" hidden>
+        <p><strong>Your role cannot open patient cases.</strong> Under the access matrix (SR12), hospital leadership sees aggregate reports only.</p>
+        <a class="btn btn-primary" href="#reports">Open reports</a>
+      </div>
+
+      <div class="ws-grid" id="work-grid">
+        <aside class="card ws-aside">
+          <p class="mini-kicker">Clinical workflow</p>
+          <div class="stepper" role="list" id="stepper"></div>
+          <div class="soft-box">
+            <p class="sb-title"><svg class="ic ic-teal"><use href="#i-shield"/></svg> Clinician control</p>
+            <p>DeepSee suggests. The clinician interprets, decides and is responsible for the result.</p>
+          </div>
+        </aside>
+
+        <section class="card ws-main">
+          <div class="ws-head">
+            <div>
+              <p class="mini-kicker" id="step-label">Step 1 of 6</p>
+              <h2 id="step-title">F.1 Collect Case Information</h2>
+            </div>
+            <span class="tag" id="case-tag">No case selected</span>
+          </div>
+          <div class="trace-row ws-trace" id="step-trace" data-trace></div>
+
+          <!-- F.1 -->
+          <div class="ws-body" id="step-1">
+            <p class="body-sub">Choose a synthetic chest X-ray case. Each one brings an image (I.1) and patient context (I.2) into the workspace.</p>
+            <div class="case-grid case-grid-4" id="case-picker" role="group" aria-label="Synthetic cases"></div>
+            <div class="ws-actions end"><button type="button" class="btn btn-primary" id="to-2" disabled>Continue to review inputs <svg class="ic"><use href="#i-right"/></svg></button></div>
+          </div>
+
+          <!-- F.2 -->
+          <div class="ws-body" id="step-2" hidden>
+            <div class="f2-grid">
+              <figure class="xr-fig"><div class="xr-frame"><img id="f2-img" alt=""></div><figcaption id="f2-cap"></figcaption></figure>
+              <form id="f2-form" novalidate>
+                <div class="num-grid">
+                  <div><label for="in-patientId">Patient ID</label><input class="input" id="in-patientId" readonly></div>
+                  <div><label for="in-examId">Exam ID</label><input class="input" id="in-examId" readonly></div>
+                </div>
+                <div class="field"><label for="in-indication">Clinical indication</label><input class="input" id="in-indication"></div>
+                <div class="num-grid">
+                  <div><label for="in-birthdate">Birthdate</label><input class="input" id="in-birthdate" type="date"></div>
+                  <div><label for="in-gender">Sex</label><select class="input" id="in-gender"><option>Female</option><option>Male</option></select></div>
+                  <div><label for="in-temperature">Temperature <span class="unit">(°C)</span></label><input class="input" id="in-temperature" type="number" step="0.1"></div>
+                  <div><label for="in-heartRate">Heart rate <span class="unit">(bpm)</span></label><input class="input" id="in-heartRate" type="number" step="1"></div>
+                  <div><label for="in-systolicBP">Systolic BP <span class="unit">(mmHg)</span></label><input class="input" id="in-systolicBP" type="number" step="1"></div>
+                  <div><label for="in-diastolicBP">Diastolic BP <span class="unit">(mmHg)</span></label><input class="input" id="in-diastolicBP" type="number" step="1"></div>
+                </div>
+                <fieldset class="field"><legend>Symptoms</legend>
+                  <div class="checks checks-3">
+                    <label class="check"><input type="checkbox" id="in-hasCough"> Cough</label>
+                    <label class="check"><input type="checkbox" id="in-hasHeadaches"> Headache</label>
+                    <label class="check"><input type="checkbox" id="in-lossSmell"> Loss of smell or taste</label>
+                  </div>
+                </fieldset>
+                <p class="val-msg" id="val-msg" role="alert"></p>
+                <p class="edit-state" id="edit-state" aria-live="polite"></p>
+              </form>
+            </div>
+            <div class="ws-actions">
+              <button type="button" class="btn btn-ghost" id="back-1"><svg class="ic"><use href="#i-left"/></svg> Back</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost" id="btn-reset">Reset to case</button>
+              <button type="button" class="btn btn-primary" id="btn-confirm">Confirm inputs <svg class="ic"><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+
+          <!-- F.3 -->
+          <div class="ws-body" id="step-3" hidden>
+            <div class="f3-top">
+              <p class="body-sub">IO.5 Confirmed Inputs are ready. Submitting the case (I.3) starts F.3, which runs its four second level functions on P.3 Clinical Analysis Subsystem.</p>
+              <fieldset class="demo-ctl">
+                <legend>Demo control: test F.3.3</legend>
+                <label class="check"><input type="radio" name="mode" value="normal" checked> Normal run</label>
+                <label class="check"><input type="radio" name="mode" value="failure"> Classifier failure</label>
+                <label class="check"><input type="radio" name="mode" value="timeout"> No result within 60 s <span class="hint-inline">(clock runs 20× faster)</span></label>
+              </fieldset>
+            </div>
+            <div class="f3-run">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-run"><svg class="ic"><use href="#i-xray"/></svg> Run analysis</button>
+              <div class="clock" id="clock" aria-live="off"><span class="mini-kicker">Elapsed</span><strong id="clock-v">0.0 s</strong><span class="hint-inline">limit 60 s (C.3)</span></div>
+            </div>
+            <ol class="pipeline" id="pipeline"></ol>
+            <div class="banner banner-amber" id="unavail" hidden role="alert"></div>
+            <div class="ws-actions" id="f3-actions">
+              <button type="button" class="btn btn-ghost" id="back-2"><svg class="ic"><use href="#i-left"/></svg> Back to inputs</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost" id="btn-unassisted" hidden>Continue without DeepSee <svg class="ic"><use href="#i-right"/></svg></button>
+              <button type="button" class="btn btn-primary" id="to-4" hidden>View results (F.4) <svg class="ic"><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+
+          <!-- F.4 -->
+          <div class="ws-body" id="step-4" hidden>
+            <div class="patient-band" id="patient-band"></div>
+            <div class="f4-grid">
+              <div>
+                <figure class="xr-fig"><div class="xr-frame" id="f4-frame"><img id="f4-img" alt=""></div><figcaption id="f4-cap"></figcaption></figure>
+                <label class="check xr-toggle"><input type="checkbox" id="f4-overlay" checked> Show marked region</label>
+              </div>
+              <div class="side-col">
+                <div class="sub-card">
+                  <div class="sub-head"><h3>Ranked differential (IO.8)</h3><span class="tag" id="f4-sev"></span></div>
+                  <ol class="preds" id="f4-preds"></ol>
+                  <p class="hint" id="f4-caveat"></p>
+                </div>
+                <div class="sub-card">
+                  <h3>Why this result (IO.9)</h3>
+                  <ul class="expl" id="f4-expl"></ul>
+                </div>
+              </div>
+            </div>
+            <div class="sub-card trail-card">
+              <h3>Evidence trail</h3>
+              <div id="f4-trail"></div>
+            </div>
+            <div class="safeguard" role="note" id="sr16"><svg class="ic ic-teal"><use href="#i-shield"/></svg><div><p><strong>Decision support only.</strong> This result supports, and does not replace, clinical judgment. The clinician remains responsible for the final clinical interpretation.</p></div></div>
+            <div class="ws-actions">
+              <button type="button" class="btn btn-ghost" id="back-3"><svg class="ic"><use href="#i-left"/></svg> Back to analysis</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-primary" id="to-5">Record decision (F.5) <svg class="ic"><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+
+          <!-- F.5 -->
+          <div class="ws-body" id="step-5" hidden>
+            <p class="body-sub">The clinician reviews the suggestion and records the final interpretation. DeepSee never finalizes a finding by itself.</p>
+            <div class="decision-grid" role="radiogroup" aria-label="Decision">
+              <label class="dec-opt"><input type="radio" name="decision" value="Accepted"><span><strong>Accept suggestion</strong><small>Consistent with my read</small></span></label>
+              <label class="dec-opt"><input type="radio" name="decision" value="Modified"><span><strong>Modify</strong><small>Agree in part, edit the interpretation</small></span></label>
+              <label class="dec-opt"><input type="radio" name="decision" value="Rejected"><span><strong>Reject</strong><small>Not consistent with my read</small></span></label>
+            </div>
+            <div class="field"><label for="in-interp">Final clinical interpretation</label><textarea class="input" id="in-interp" rows="3"></textarea></div>
+            <div class="field"><label for="in-note">Note (optional, no identifiers)</label><input class="input" id="in-note"></div>
+            <p class="role-msg" id="role-msg" role="note"></p>
+            <div class="ws-actions">
+              <button type="button" class="btn btn-ghost" id="back-4"><svg class="ic"><use href="#i-left"/></svg> Back to results</button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-primary" id="btn-finalize" disabled>Finalize interpretation</button>
+            </div>
+          </div>
+
+          <!-- F.6 -->
+          <div class="ws-body" id="step-6" hidden>
+            <div class="banner banner-ok" id="save-conf" hidden role="status"></div>
+            <div class="sub-card"><h3>Review record</h3><dl class="rec" id="rec-summary"></dl></div>
+            <div class="sub-card soft peer-prompt" id="peer-prompt" hidden>
+              <div><h3>Want a second opinion from another hospital?</h3><p>Share only the X-ray and the DeepSee result. No name, no patient details. Each reviewer costs 1 credit.</p></div>
+              <button type="button" class="btn" id="btn-peer-share"><svg class="ic"><use href="#i-users"/></svg> Request peer review</button>
+            </div>
+            <div class="sub-card"><h3>Audit trail for this exam (O.3)</h3><div class="tbl-wrap"><table class="tbl" id="exam-audit"></table></div></div>
+            <div class="ws-actions">
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-primary" id="btn-save">Save review record</button>
+              <button type="button" class="btn btn-primary" id="btn-next" hidden>Start next case <svg class="ic"><use href="#i-right"/></svg></button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PEER REVIEW (proposed) ============ -->
+  <section id="view-peer" class="view" hidden aria-labelledby="peer-title">
+    <div class="container page">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><svg class="ic"><use href="#i-users"/></svg> Proposed · cross hospital peer review</p>
+          <h1 id="peer-title" tabindex="-1">Peer review network</h1>
+          <p class="page-sub">Doctors at other hospitals check a DeepSee result against the X-ray. They see the image and the finding, never a name. Each review you give earns a credit, and credits pay for reviews of your own cases.</p>
+        </div>
+        <div class="credit-box" id="credit-box" aria-live="polite"></div>
+      </div>
+      <div class="trace-row" data-trace>
+        <span class="tchip tchip-f">Proposed function: Exchange Peer Reviews (not yet in the Innoslate model)</span>
+        <span class="tchip tchip-p">New external element: peer reviewers at other hospitals</span>
+        <span class="tchip tchip-sr">SR5 · SR16</span>
+        <span class="tchip tchip-sr">SR11 needs a team decision</span>
+      </div>
+      <div class="banner banner-amber" role="note"><svg class="ic"><use href="#i-alert"/></svg><div><strong>Simulated network</strong><p>The other hospitals, their cases and their replies are scripted, and nothing leaves this browser. In a real deployment a de-identified image would leave the hospital, which SR11 Patient Data Containment does not allow today.</p></div></div>
+      <div class="card denied" id="peer-denied" hidden><p><strong>Your role cannot use peer review.</strong> Under the access matrix (SR12), only a clinician can review cases from other hospitals or share a case.</p></div>
+      <div id="peer-body">
+        <div class="banner banner-ok" id="peer-flash" hidden role="status"></div>
+        <div class="seg" role="tablist" aria-label="Peer review sections">
+          <button type="button" class="seg-btn" role="tab" data-ptab="review" id="ptab-review">Review cases</button>
+          <button type="button" class="seg-btn" role="tab" data-ptab="mine" id="ptab-mine">My shared cases</button>
+          <button type="button" class="seg-btn" role="tab" data-ptab="credits" id="ptab-credits">Credits</button>
+        </div>
+        <div id="peer-review" class="peer-grid">
+          <aside class="card peer-queue"><p class="mini-kicker">Shared by other hospitals</p><div id="peer-queue"></div></aside>
+          <section class="card peer-detail" id="peer-detail" aria-live="polite"></section>
+        </div>
+        <div id="peer-mine" hidden>
+          <div class="card pad" id="peer-share"></div>
+          <div class="card pad"><h2 class="h3">Cases I shared</h2><div id="peer-shared"></div></div>
+        </div>
+        <div id="peer-credits" hidden>
+          <div class="tiles tiles-3" id="peer-tiles"></div>
+          <div class="two-col">
+            <div class="card pad"><h2 class="h3">Credit history</h2><div class="tbl-wrap"><table class="tbl" id="peer-ledger"></table></div></div>
+            <div class="card how"><h3>How credits work</h3>
+              <ul class="peer-rules">
+                <li>You earn <strong>1 credit</strong> for each review you give.</li>
+                <li>Each reviewer you request for your own case costs <strong>1 credit</strong>, up to 3 reviewers per case.</li>
+                <li>You start with no credits, so everyone gives a review before asking for one.</li>
+                <li>Reviews are anonymous in both directions. A peer review is advice: the treating clinician still decides (SR5, SR16).</li>
+              </ul></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RECORDS ============ -->
+  <section id="view-records" class="view" hidden aria-labelledby="records-title">
+    <div class="container page">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><svg class="ic"><use href="#i-file"/></svg> F.6 Manage Review Records · P.6 Review Record Subsystem</p>
+          <h1 id="records-title" tabindex="-1">Review records and audit trail</h1>
+          <p class="page-sub">Kept in this browser only. Nothing is uploaded.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-ghost" id="btn-export">Export records (JSON)</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear">Clear all</button>
+        </div>
+      </div>
+      <div class="trace-row" data-trace><span class="tchip tchip-f">F.6 Manage Review Records</span><span class="tchip tchip-io">O.3 Clinical Review and Audit Records</span><span class="tchip tchip-sr">SR18</span></div>
+      <div class="card pad"><h2 class="h3">Saved reviews</h2><div class="tbl-wrap"><table class="tbl" id="rec-table"></table></div><p class="empty" id="rec-empty">No saved reviews yet.</p></div>
+      <div class="card pad"><h2 class="h3">All audit events</h2><div class="tbl-wrap"><table class="tbl" id="audit-table"></table></div></div>
+    </div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section id="view-reports" class="view" hidden aria-labelledby="reports-title">
+    <div class="container page">
+      <div class="page-head">
+        <div>
+          <p class="kicker"><svg class="ic"><use href="#i-chart"/></svg> F.6.3 Generate Operational Performance Report</p>
+          <h1 id="reports-title" tabindex="-1">Operational performance report</h1>
+          <p class="page-sub">Aggregate figures only, built from the audit trail in this browser. No patient details appear here.</p>
+        </div>
+      </div>
+      <div class="trace-row" data-trace><span class="tchip tchip-f">F.6.3 Generate Operational Performance Report</span><span class="tchip tchip-io">O.4 Operational Performance Reports</span><span class="tchip tchip-sr">SR10</span><span class="tchip tchip-sr">SR2</span></div>
+      <div class="card denied" id="rep-denied" hidden><p><strong>Your role cannot view reports.</strong> Under the access matrix (SR12), observers review cases but do not see operational reports.</p></div>
+      <div id="rep-body">
+        <div class="tiles" id="rep-tiles"></div>
+        <div class="card pad"><h2 class="h3">Peer review network (proposed, simulated)</h2><div class="tiles tiles-3 tiles-in" id="rep-peer"></div><p class="hint">Counts only. No case, image or reviewer is identified here.</p></div>
+        <div class="card pad"><h2 class="h3">Analysis response time per request (s)</h2><div id="rep-chart"></div><p class="hint">Bars past the dashed line missed the 60 second limit. Times are simulated for the demo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MODEL ============ -->
+  <section id="view-model" class="view" hidden aria-labelledby="model-title">
+    <div class="container page">
+      <div class="page-head"><div>
+        <p class="kicker"><svg class="ic"><use href="#i-model"/></svg> Innoslate model to product</p>
+        <h1 id="model-title" tabindex="-1">How the demo follows the model</h1>
+        <p class="page-sub">Every workspace step is one first level function, and F.3 runs its four second level functions in order.</p>
+      </div></div>
+      <div class="card pad"><h2 class="h3">First level: function to subsystem</h2><div class="tbl-wrap"><table class="tbl" id="tbl-l1"></table></div></div>
+      <div class="card pad"><h2 class="h3">Second level: F.3 Perform Clinical Analysis</h2><div class="tbl-wrap"><table class="tbl" id="tbl-l2"></table></div></div>
+      <div class="card pad"><h2 class="h3">Stakeholder requirements shown in the demo</h2><div class="tbl-wrap"><table class="tbl" id="tbl-sr"></table></div></div>
+      <div class="card pad figs">
+        <figure><img src="assets/figures/figure-1-first-level-idef0.png" alt="First level IDEF0 of F.0 with mechanisms P.1 to P.6"><figcaption>Figure 1. First level IDEF0 with mechanisms P.1 to P.6.</figcaption></figure>
+        <figure><img src="assets/figures/figure-2-f3-second-level-idef0.png" alt="Second level IDEF0 of F.3 with mechanisms P.3.1 to P.3.4"><figcaption>Figure 2. Second level IDEF0 of F.3 with mechanisms P.3.1 to P.3.4.</figcaption></figure>
+        <figure><img src="assets/figures/figure-3-f3-action-diagram.png" alt="F.3 action diagram with the availability decision"><figcaption>Figure 3. F.3 action diagram: one request, two outcomes.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AS BUILT (Lab 13) ============ -->
+  <section id="view-asbuilt" class="view" hidden aria-labelledby="asbuilt-title">
+    <div class="container page">
+      <div class="page-head"><div>
+        <p class="kicker"><svg class="ic"><use href="#i-model"/></svg> OpsCon to as built</p>
+        <h1 id="asbuilt-title" tabindex="-1">From the operational concept to what is built</h1>
+        <p class="page-sub">Every element on the Innoslate Asset Diagram for the Universe context, where it lives in the repository, and how far it is built. Status on 18 Nov 2026.</p>
+      </div></div>
+      <div class="card pad">
+        <div class="ab-legend" id="ab-legend" aria-label="Status colors, the same as on the Innoslate diagram">
+          <span class="ab-pill ab-working"><span class="ab-dot"></span>Working</span>
+          <span class="ab-pill ab-partial"><span class="ab-dot"></span>Partial</span>
+          <span class="ab-pill ab-notbuilt"><span class="ab-dot"></span>Not yet built</span>
+          <span class="ab-legend-note">Same colors as the diagram in Innoslate. The status column describes the product in the repository; the last column says what this offline demo does instead.</span>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" id="tbl-asbuilt"></table></div>
+      </div>
+      <div class="two-col">
+        <div class="card how"><h3>One thing that changed from the concept</h3><p id="ab-changed"></p></div>
+        <div class="card how"><h3>What is left</h3><ol class="ab-left" id="ab-left"></ol><p class="ab-src">Tracked as GitHub issues in sysen5151-fall2026/DeepSee.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="view-about" class="view" hidden aria-labelledby="about-title">
+    <div class="container page">
+      <div class="page-head"><div>
+        <p class="kicker"><svg class="ic"><use href="#i-info"/></svg> System information</p>
+        <h1 id="about-title" tabindex="-1">What is real and what is simulated</h1>
+      </div></div>
+      <div class="two-col">
+        <div class="card bound"><p class="bound-title good"><svg class="ic"><use href="#i-check"/></svg> Same logic as the product</p>
+          <ul>
+            <li>F.3.2 knowledge layer: a line by line port of <code>backend/core/imaging_service/knowledge_base.py</code>.</li>
+            <li>Ranking and severity: the rules in <code>views.py</code> (Normal = 1 minus the larger score; High at 0.7, Moderate at 0.4).</li>
+            <li>Classifier threshold 0.5 and model name <code>cnn-pneumonia-v1</code> from <code>model_predict.py</code>.</li>
+            <li>The workflow F.1 to F.6 and F.3.1 to F.3.4 as modeled in Innoslate.</li>
+          </ul></div>
+        <div class="card bound"><p class="bound-title bad"><svg class="ic"><use href="#i-x"/></svg> Simulated for the demo</p>
+          <ul>
+            <li>F.3.1: the classifier score is prepared with each synthetic image. No neural network runs in this page.</li>
+            <li>The X-rays are schematic drawings, not radiographs. Do not enter real patient information.</li>
+            <li>Users, records and audit events live in this browser only. Processing times are simulated.</li>
+            <li>Peer review: the other hospitals, their cases and their replies are scripted. No image leaves this browser. The feature is a proposal and is not in the Innoslate model or the repository yet.</li>
+            <li>No medical references or citations are retrieved. DeepSee is a prototype, not a medical device.</li>
+          </ul></div>
+      </div>
+      <div class="card how"><h3>Finding from the port</h3><p>With several symptoms present, the knowledge layer pushes both Pneumonia and COVID-19 to the 0.95 cap, so the ranking can tie. The demo cases avoid this, and it is recorded in the README as an open item for the knowledge layer.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-left"><img src="assets/deepsee-mark.svg" alt="" class="footer-mark"><span><strong>DeepSee</strong> · Human in the loop clinical decision support · SYSEN 5151 prototype</span></div>
+    <div class="footer-right"><span><svg class="ic"><use href="#i-lock"/></svg> Data stays in this browser</span><span>Simulated analysis</span><span>Not a medical device</span></div>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
